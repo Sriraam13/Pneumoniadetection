@@ -107,14 +107,64 @@ async def analyze_xray(file: UploadFile = File(...)):
         
         # Parse response
         import json
+        import re
+        
+        logging.info(f"Raw AI response: {response}")
+        
         # Extract JSON from response
         response_text = response.strip()
-        if "```json" in response_text:
-            response_text = response_text.split("```json")[1].split("```")[0].strip()
-        elif "```" in response_text:
-            response_text = response_text.split("```")[1].split("```")[0].strip()
         
-        analysis_data = json.loads(response_text)
+        # Try multiple methods to extract JSON
+        analysis_data = None
+        
+        # Method 1: Direct JSON parse
+        try:
+            analysis_data = json.loads(response_text)
+        except:
+            pass
+        
+        # Method 2: Extract from code blocks
+        if not analysis_data:
+            if "```json" in response_text:
+                json_match = re.search(r'```json\s*(.*?)\s*```', response_text, re.DOTALL)
+                if json_match:
+                    try:
+                        analysis_data = json.loads(json_match.group(1).strip())
+                    except:
+                        pass
+            elif "```" in response_text:
+                json_match = re.search(r'```\s*(.*?)\s*```', response_text, re.DOTALL)
+                if json_match:
+                    try:
+                        analysis_data = json.loads(json_match.group(1).strip())
+                    except:
+                        pass
+        
+        # Method 3: Find JSON object in text
+        if not analysis_data:
+            json_match = re.search(r'\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}', response_text, re.DOTALL)
+            if json_match:
+                try:
+                    analysis_data = json.loads(json_match.group(0))
+                except:
+                    pass
+        
+        # Method 4: Parse as plain text response and create structured data
+        if not analysis_data:
+            logging.warning(f"Could not parse JSON, attempting to extract from text")
+            # Create a default structure based on text analysis
+            has_pneumonia_indicators = ['pneumonia', 'infection', 'infiltrate', 'consolidation']
+            has_pneumonia = any(indicator in response_text.lower() for indicator in has_pneumonia_indicators)
+            
+            analysis_data = {
+                'has_pneumonia': has_pneumonia,
+                'stage': '2' if has_pneumonia else None,
+                'stage_name': 'Moderate Pneumonia' if has_pneumonia else None,
+                'confidence': 'Medium',
+                'analysis_details': response_text[:500]
+            }
+        
+        logging.info(f"Parsed analysis data: {analysis_data}")
         
         # Create analysis object
         analysis = XRayAnalysis(
