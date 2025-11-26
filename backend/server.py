@@ -85,14 +85,17 @@ async def analyze_xray(file: UploadFile = File(...)):
             3. Confidence level
             4. Brief clinical observations
             
-            Respond in this exact JSON format:
+            CRITICAL: You must respond ONLY with valid JSON. No other text before or after.
+            Use this exact format:
             {
-                "has_pneumonia": true/false,
-                "stage": "1"/"2"/"3" or null,
-                "stage_name": "Early/Mild Pneumonia"/"Moderate Pneumonia"/"Severe/Advanced Pneumonia" or null,
-                "confidence": "High"/"Medium"/"Low",
+                "has_pneumonia": true,
+                "stage": "2",
+                "stage_name": "Moderate Pneumonia",
+                "confidence": "High",
                 "analysis_details": "Brief clinical observation"
-            }"""
+            }
+            
+            For stage and stage_name, use null if no pneumonia detected."""
         ).with_model("openai", "gpt-4o-mini")
         
         # Create message with image
