@@ -141,24 +141,38 @@ CRITICAL: Respond ONLY with valid JSON, no additional text:
 }"""
         ).with_model("openai", "gpt-4o")
         
-        # Create message with image
+        # Create message with image and enhanced analysis instructions
         image_content = ImageContent(image_base64=base64_image)
         user_message = UserMessage(
-            text="""Analyze this chest X-ray image for signs of pneumonia. 
-            
-Look for:
-- Infiltrates or consolidation in lung fields
-- Opacity or cloudiness in lungs
-- Air bronchograms
-- Pleural effusion
+            text="""Perform a comprehensive radiological analysis of this chest X-ray following the systematic protocol:
 
-Respond with ONLY a JSON object, no additional text. Example:
+STEP-BY-STEP ANALYSIS:
+1. Assess image quality and patient positioning
+2. Systematically review all lung zones (upper, middle, lower bilaterally)
+3. Identify any airspace opacifications, consolidations, or infiltrates
+4. Evaluate for air bronchograms, pleural changes, and secondary signs
+5. Determine presence and extent of pneumonia
+6. If pneumonia present, classify severity based on:
+   - Percentage of lung involvement
+   - Number of lobes affected  
+   - Presence of complications
+   - Pattern and distribution of opacities
+7. Assign confidence level based on clarity of findings
+
+OUTPUT REQUIREMENTS:
+- Return ONLY valid JSON
+- Provide specific anatomical locations in analysis_details
+- Describe extent and distribution of any pathology
+- Justify stage classification if pneumonia detected
+- Explain confidence level reasoning
+
+Example JSON format:
 {
-    "has_pneumonia": false,
-    "stage": null,
-    "stage_name": null,
+    "has_pneumonia": true,
+    "stage": "2",
+    "stage_name": "Moderate Pneumonia",
     "confidence": "High",
-    "analysis_details": "Clear lung fields bilaterally. No evidence of infiltrates or consolidation."
+    "analysis_details": "Right lower lobe consolidation with air bronchograms, occupying approximately 40% of the lobe. Left lung clear. No pleural effusion. Findings consistent with bacterial pneumonia."
 }""",
             file_contents=[image_content]
         )
