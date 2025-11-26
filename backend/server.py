@@ -169,13 +169,26 @@ async def analyze_xray(file: UploadFile = File(...)):
         
         logging.info(f"Parsed analysis data: {analysis_data}")
         
+        # Ensure required fields have defaults
+        has_pneumonia = analysis_data.get('has_pneumonia')
+        if has_pneumonia is None:
+            has_pneumonia = False
+        
+        analysis_details = analysis_data.get('analysis_details')
+        if not analysis_details or analysis_details is None:
+            analysis_details = 'Analysis completed. Unable to provide detailed observations.'
+        
+        confidence = analysis_data.get('confidence')
+        if not confidence or confidence is None:
+            confidence = 'Low'
+        
         # Create analysis object
         analysis = XRayAnalysis(
-            has_pneumonia=analysis_data.get('has_pneumonia', False),
+            has_pneumonia=bool(has_pneumonia),
             stage=analysis_data.get('stage'),
             stage_name=analysis_data.get('stage_name'),
-            confidence=analysis_data.get('confidence', 'Medium'),
-            analysis_details=analysis_data.get('analysis_details', 'Analysis completed')
+            confidence=confidence,
+            analysis_details=str(analysis_details)
         )
         
         # Store in database
