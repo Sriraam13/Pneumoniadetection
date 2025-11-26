@@ -101,7 +101,22 @@ async def analyze_xray(file: UploadFile = File(...)):
         # Create message with image
         image_content = ImageContent(image_base64=base64_image)
         user_message = UserMessage(
-            text="Analyze this chest X-ray for pneumonia. Provide detailed analysis following the JSON format.",
+            text="""Analyze this chest X-ray image for signs of pneumonia. 
+            
+Look for:
+- Infiltrates or consolidation in lung fields
+- Opacity or cloudiness in lungs
+- Air bronchograms
+- Pleural effusion
+
+Respond with ONLY a JSON object, no additional text. Example:
+{
+    "has_pneumonia": false,
+    "stage": null,
+    "stage_name": null,
+    "confidence": "High",
+    "analysis_details": "Clear lung fields bilaterally. No evidence of infiltrates or consolidation."
+}""",
             file_contents=[image_content]
         )
         
