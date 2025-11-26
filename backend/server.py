@@ -65,10 +65,45 @@ async def root():
 
 @api_router.post("/analyze-xray", response_model=XRayAnalysis)
 async def analyze_xray(file: UploadFile = File(...)):
-    """Analyze chest X-ray for pneumonia detection"""
+    """Analyze chest X-ray for pneumonia detection with enhanced accuracy"""
     try:
-        # Read and encode image
+        # Read image contents
         contents = await file.read()
+        
+        # Image validation and preprocessing
+        from PIL import Image
+        import io
+        
+        # Open and validate image
+        try:
+            image = Image.open(io.BytesIO(contents))
+            
+            # Log image properties for quality assessment
+            logging.info(f"Image format: {image.format}, Size: {image.size}, Mode: {image.mode}")
+            
+            # Convert to RGB if necessary
+            if image.mode not in ('RGB', 'L'):
+                logging.info(f"Converting image from {image.mode} to RGB")
+                image = image.convert('RGB')
+            
+            # Resize if image is too large (optimize for API while maintaining quality)
+            max_dimension = 2048
+            if max(image.size) > max_dimension:
+                logging.info(f"Resizing image from {image.size}")
+                ratio = max_dimension / max(image.size)
+                new_size = tuple(int(dim * ratio) for dim in image.size)
+                image = image.resize(new_size, Image.Resampling.LANCZOS)
+                logging.info(f"Resized to {image.size}")
+            
+            # Convert back to bytes
+            buffer = io.BytesIO()
+            image.save(buffer, format='PNG', quality=95)
+            contents = buffer.getvalue()
+            
+        except Exception as img_error:
+            logging.warning(f"Image preprocessing error: {img_error}, using original")
+        
+        # Encode image
         base64_image = base64.b64encode(contents).decode('utf-8')
         
         # Create LLM chat instance for image analysis with enhanced model
