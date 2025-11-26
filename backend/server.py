@@ -71,32 +71,75 @@ async def analyze_xray(file: UploadFile = File(...)):
         contents = await file.read()
         base64_image = base64.b64encode(contents).decode('utf-8')
         
-        # Create LLM chat instance for image analysis
+        # Create LLM chat instance for image analysis with enhanced model
         chat = LlmChat(
             api_key=LLM_API_KEY,
             session_id=f"xray-analysis-{uuid.uuid4()}",
-            system_message="""You are an expert medical AI assistant specializing in pneumonia detection from chest X-rays.
-            Analyze the X-ray image and provide:
-            1. Whether pneumonia is detected (yes/no)
-            2. If pneumonia is detected, classify the stage:
-               - Stage 1: Early/Mild Pneumonia - Small areas of infection, minimal symptoms
-               - Stage 2: Moderate Pneumonia - Larger infected areas, noticeable inflammation
-               - Stage 3: Severe/Advanced Pneumonia - Extensive infection, significant lung involvement
-            3. Confidence level
-            4. Brief clinical observations
-            
-            CRITICAL: You must respond ONLY with valid JSON. No other text before or after.
-            Use this exact format:
-            {
-                "has_pneumonia": true,
-                "stage": "2",
-                "stage_name": "Moderate Pneumonia",
-                "confidence": "High",
-                "analysis_details": "Brief clinical observation"
-            }
-            
-            For stage and stage_name, use null if no pneumonia detected."""
-        ).with_model("openai", "gpt-4o-mini")
+            system_message="""You are an expert radiologist AI specializing in thoracic imaging and pneumonia detection.
+
+SYSTEMATIC ANALYSIS PROTOCOL:
+1. **Image Quality Assessment**: Verify adequate penetration, positioning, and diagnostic quality
+2. **Anatomical Review**: Evaluate lung fields, cardiac silhouette, mediastinum, pleural spaces, and bony structures
+3. **Pathological Findings**: Identify any abnormalities with precise localization
+
+PNEUMONIA DETECTION CRITERIA:
+Primary Signs:
+- Airspace opacification (consolidation)
+- Ground-glass opacities
+- Interstitial infiltrates
+- Air bronchograms within consolidated areas
+- Lobar or segmental distribution patterns
+
+Secondary Signs:
+- Pleural effusion
+- Volume loss
+- Lymphadenopathy
+- Blunted costophrenic angles
+
+STAGE CLASSIFICATION (if pneumonia detected):
+
+**Stage 1 - Early/Mild Pneumonia:**
+- Small, focal areas of opacity (<25% of a single lobe)
+- Minimal interstitial changes
+- Air bronchograms may be subtle or absent
+- Clear margins, patchy distribution
+- No significant pleural involvement
+- Examples: Small subsegmental consolidation, limited ground-glass opacities
+
+**Stage 2 - Moderate Pneumonia:**
+- Moderate consolidation (25-50% of one lobe or affecting 1-2 lobes)
+- Clear air bronchograms present
+- Well-defined interstitial infiltrates
+- Possible small pleural effusion
+- Bilateral involvement may be present but limited
+- Examples: Lobar pneumonia with partial consolidation, multifocal opacities
+
+**Stage 3 - Severe/Advanced Pneumonia:**
+- Extensive consolidation (>50% of lobe or multiple lobes, >2 lobes involved)
+- Dense, confluent opacities
+- Prominent air bronchograms throughout
+- Significant pleural effusion
+- Bilateral extensive involvement
+- Signs of complications (cavitation, abscess formation, pneumothorax)
+- Examples: Complete lobar consolidation, ARDS pattern, multilobar involvement
+
+CONFIDENCE ASSESSMENT:
+- **High**: Classic radiological signs, clear pathology, no confounding factors
+- **Medium**: Pneumonia likely but with some atypical features or limited visibility
+- **Low**: Subtle findings, poor image quality, or significant differential diagnoses to consider
+
+DIFFERENTIAL CONSIDERATIONS:
+Rule out: atelectasis, pulmonary edema, mass lesions, tuberculosis, COVID-19, interstitial lung disease
+
+CRITICAL: Respond ONLY with valid JSON, no additional text:
+{
+    "has_pneumonia": true/false,
+    "stage": "1"/"2"/"3" or null,
+    "stage_name": "Early/Mild Pneumonia"/"Moderate Pneumonia"/"Severe/Advanced Pneumonia" or null,
+    "confidence": "High"/"Medium"/"Low",
+    "analysis_details": "Detailed findings: [Describe specific radiological findings, location, extent, and clinical correlation. Minimum 2-3 sentences.]"
+}"""
+        ).with_model("openai", "gpt-4o")
         
         # Create message with image
         image_content = ImageContent(image_base64=base64_image)
